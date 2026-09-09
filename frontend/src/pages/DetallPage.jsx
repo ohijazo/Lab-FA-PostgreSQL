@@ -393,7 +393,7 @@ export default function DetallPage() {
           )}
         </div>
       </div>
-      <AnalisisDetail seccions={config.seccions} analisi={analisi} tipusConfig={config} />
+      <AnalisisDetail seccions={config.seccions} analisi={analisi} tipusConfig={config} storageKey={`detall:${tipus}`} />
       <AdjuntsGaleria tipus={tipus} id={id} readOnly={isViewer} />
       {!isViewer && (
         <div className="detall-valoracio no-print">

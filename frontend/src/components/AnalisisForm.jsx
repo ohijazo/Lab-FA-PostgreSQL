@@ -1,15 +1,16 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { groupCamps } from '../utils/groupCamps'
 import { getAlertaColor, getRangInfo } from '../utils/alertes'
 import { recomputeFormulas } from '../utils/formula'
 import { useConfirm } from '../context/ConfirmContext'
+import { usePlegables, clauSeccio, clauGrup, totesLesClaus } from '../hooks/usePlegables'
 import Icon from './Icon'
 import Button from './ui/Button'
 
 const WIDE_THRESHOLD = 4
 
-export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onCancel, submitting, tipusConfig }) {
+export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onCancel, submitting, tipusConfig, storageKey }) {
   const { t } = useTranslation()
   const [form, setForm] = useState(() => {
     const today = new Date().toISOString().slice(0, 10)
@@ -29,6 +30,15 @@ export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onC
   })
 
   const confirm = useConfirm()
+  const formRef = useRef(null)
+
+  // Seccions i grups plegats. L'estat viu aqui i NO dins de `form`: si hi fos,
+  // `teCanvis` donaria fals positiu i demanaria confirmacio en cancel·lar
+  // nomes per haver obert una seccio.
+  const { obert, toggle, obrirTots, plegarTots, obreAncestres } = usePlegables(storageKey)
+  const claus = useMemo(() => totesLesClaus(seccions, groupCamps), [seccions])
+  const totObert = claus.length > 0 && claus.every(obert)
+
   // Fotografia de l'estat de partida. Va en useState i no en useRef
   // perquè llegir una ref durant el render no és legítim; l'inicialitzador
   // mandrós només corre un cop, així que queda congelat igualment.
@@ -79,6 +89,20 @@ export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onC
 
   function handleSubmit(e) {
     e.preventDefault()
+    // Els camps de seccions plegades segueixen al DOM (amagats amb `hidden`),
+    // aixi la validacio nativa continua valent. Pero el navegador no pot
+    // enfocar un camp amagat: cal obrir-li la seccio (i el grup) abans de
+    // deixar-lo queixar, o el formulari no s'enviaria i l'usuari no veuria res.
+    const el = formRef.current
+    const primerInvalid = el && !el.checkValidity() ? el.querySelector(':invalid') : null
+    if (primerInvalid) {
+      obreAncestres(primerInvalid)
+      requestAnimationFrame(() => {
+        primerInvalid.focus()
+        el.reportValidity()
+      })
+      return
+    }
     // Envia els valors amb els camps calculats actualitzats
     onSubmit(computed)
   }
@@ -173,40 +197,81 @@ export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onC
   }
 
   return (
-    <form onSubmit={handleSubmit} className="form-compact">
+    <form ref={formRef} onSubmit={handleSubmit} className="form-compact">
+      {claus.length > 0 && (
+        <div className="plegat-accions">
+          <button
+            type="button"
+            className="plegat-tot"
+            onClick={() => (totObert ? plegarTots() : obrirTots(claus))}
+          >
+            <Icon name="ChevronsUpDown" size={12} />
+            {totObert ? t('form.plegar_tot') : t('form.desplegar_tot')}
+          </button>
+        </div>
+      )}
       {seccions.map((seccio) => {
         const isWide = seccio.camps.length > WIDE_THRESHOLD
         const isNarrow = seccio.camps.every((c) => c.type === 'number' && c.label.length <= 25)
         const gridClass = isNarrow ? 'form-camps-grid form-camps-grid-narrow' : 'form-camps-grid'
         const groups = groupCamps(seccio.camps)
         const hasGroups = groups.some((g) => g.grup)
+        const clauS = clauSeccio(seccio)
+        const obertS = obert(clauS)
 
         return (
           <fieldset
             key={seccio.titol}
-            className={`form-seccio${isWide ? ' form-seccio-wide' : ''}`}
+            className={`form-seccio${isWide ? ' form-seccio-wide' : ''}${obertS ? ' is-obert' : ''}`}
           >
-            <legend className="form-seccio-legend">{seccio.titol}</legend>
-            {hasGroups ? (
-              groups.map((g, i) =>
-                g.grup ? (
-                  <div key={g.grup} className="form-subgrup">
-                    <div className="form-subgrup-titol">{g.grup}</div>
-                    <div className={gridClass}>
-                      {g.camps.map(renderCamp)}
+            <legend className="form-seccio-legend">
+              <button
+                type="button"
+                className="plegat-toggle form-seccio-toggle"
+                aria-expanded={obertS}
+                onClick={() => toggle(clauS)}
+              >
+                <span>{seccio.titol}</span>
+                <Icon name={obertS ? 'ChevronDown' : 'ChevronRight'} size={12} />
+              </button>
+            </legend>
+            <div className="form-seccio-cos" data-plegable={clauS} hidden={!obertS}>
+              {hasGroups ? (
+                groups.map((g, i) => {
+                  if (!g.grup) {
+                    return (
+                      <div key={i} className={gridClass}>
+                        {g.camps.map(renderCamp)}
+                      </div>
+                    )
+                  }
+                  const clauG = clauGrup(seccio, i, g.grup)
+                  const obertG = obert(clauG)
+                  return (
+                    <div key={`${i}-${g.grup}`} className="form-subgrup">
+                      <button
+                        type="button"
+                        className="plegat-toggle form-subgrup-titol"
+                        aria-expanded={obertG}
+                        onClick={() => toggle(clauG)}
+                      >
+                        <span>{g.grup}</span>
+                        <Icon name={obertG ? 'ChevronDown' : 'ChevronRight'} size={11} />
+                      </button>
+                      <div className="form-subgrup-cos" data-plegable={clauG} hidden={!obertG}>
+                        <div className={gridClass}>
+                          {g.camps.map(renderCamp)}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div key={i} className={gridClass}>
-                    {g.camps.map(renderCamp)}
-                  </div>
-                )
-              )
-            ) : (
-              <div className={gridClass}>
-                {seccio.camps.map(renderCamp)}
-              </div>
-            )}
+                  )
+                })
+              ) : (
+                <div className={gridClass}>
+                  {seccio.camps.map(renderCamp)}
+                </div>
+              )}
+            </div>
           </fieldset>
         )
       })}

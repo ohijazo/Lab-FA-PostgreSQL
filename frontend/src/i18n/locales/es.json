@@ -193,7 +193,9 @@
     "descartar_titol": "¿Descartar los cambios?",
     "descartar_msg": "Has hecho cambios que todavía no se han guardado. Si sales ahora se perderán.",
     "descartar_confirm": "Descartar cambios",
-    "descartar_seguir": "Seguir editando"
+    "descartar_seguir": "Seguir editando",
+    "desplegar_tot": "Desplegar todo",
+    "plegar_tot": "Plegar todo"
   },
   "login": {
     "iniciar_sessio": "Iniciar sesión",

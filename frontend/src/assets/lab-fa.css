@@ -5210,3 +5210,92 @@ input.btn {
   font-size: 0.8rem;
   color: var(--lab-warning, #b45309);
 }
+
+/* ===== Seccions i grups plegables (formulari i detall) =====
+   Les capçaleres passen a ser botons. Com que aquest bloc va al final del
+   full, el reset del botó guanyaria per ordre de cascada als estils dels
+   títols de subgrup: per això després es tornen a aplicar amb doble classe. */
+.plegat-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.plegat-toggle svg {
+  flex: none;
+  opacity: 0.6;
+}
+.plegat-toggle:hover svg {
+  opacity: 1;
+}
+
+/* El <legend> s'ajusta al contingut: aquí el botó no s'ha d'estirar. */
+.form-seccio-toggle {
+  width: auto;
+}
+
+.form-subgrup-titol.plegat-toggle,
+.detail-subgrup-titol.plegat-toggle {
+  width: 100%;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--lab-border);
+}
+.form-subgrup-titol.plegat-toggle {
+  margin-bottom: 0.3rem;
+}
+.detail-subgrup-titol.plegat-toggle {
+  margin-bottom: 0.25rem;
+}
+
+/* Barra "Desplegar-ho tot / Plegar-ho tot" */
+.plegat-accions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+.plegat-tot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: auto;
+  margin: 0;
+  padding: 0.1rem 0.25rem;
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: var(--lab-text-muted);
+}
+.plegat-tot:hover {
+  color: var(--lab-primary);
+}
+
+/* En imprimir un informe no hi pot faltar res pel fet d'estar plegat. */
+@media print {
+  .plegat-accions {
+    display: none !important;
+  }
+  .plegat-toggle svg {
+    display: none !important;
+  }
+  .form-seccio-cos[hidden],
+  .form-subgrup-cos[hidden],
+  .analisis-seccio-cos[hidden],
+  .detail-subgrup-cos[hidden] {
+    display: block !important;
+  }
+}

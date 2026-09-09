@@ -193,7 +193,9 @@
     "descartar_titol": "Descartar els canvis?",
     "descartar_msg": "Has fet canvis que encara no s’han desat. Si surts ara es perdran.",
     "descartar_confirm": "Descartar canvis",
-    "descartar_seguir": "Seguir editant"
+    "descartar_seguir": "Seguir editant",
+    "desplegar_tot": "Desplegar-ho tot",
+    "plegar_tot": "Plegar-ho tot"
   },
   "login": {
     "iniciar_sessio": "Iniciar sessió",

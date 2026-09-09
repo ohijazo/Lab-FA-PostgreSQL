@@ -169,6 +169,7 @@ export default function EditarAnalisiPage() {
         onCancel={() => { cleanup(); navigate(`/${tipus}/${id}`) }}
         submitting={submitting}
         tipusConfig={config}
+        storageKey={`form:${tipus}`}
       />
     </>
   )
