@@ -4,7 +4,7 @@ import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, us
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useTranslation, Trans } from 'react-i18next'
-import { llistarCamps, crearCamp, editarCamp, eliminarCamp, reordenarCamps, obtenirSeccio, obtenirTipusAdmin } from '../api/admin'
+import { llistarCamps, crearCamp, editarCamp, eliminarCamp, reordenarCamps, obtenirSeccio, obtenirTipusAdmin, llistarTipusAdmin, llistarSeccions, copiarGrup } from '../api/admin'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
 import Icon from '../components/Icon'
@@ -13,6 +13,7 @@ import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
 import TableSkeleton from '../components/ui/TableSkeleton'
 import { Tabs, Tab } from '../components/ui/Tabs'
+import Modal from '../components/ui/Modal'
 
 // --- Fila d'un camp a la llista esquerra ---
 function SortableCampRow({ camp, isSelected, onSelect }) {
@@ -68,6 +69,195 @@ const EMPTY_FORM = {
   formula: '', rangs_condicionals: {},
 }
 
+// --- Modal: copiar un grup de camps cap a altres tipus ---
+function CopiarGrupModal({ open, onClose, seccio, camps, grups }) {
+  const { t } = useTranslation()
+  const { addToast } = useToast()
+  const [grup, setGrup] = useState('')
+  const [tipusList, setTipusList] = useState([])
+  const [sel, setSel] = useState({})
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const [resultats, setResultats] = useState(null)
+
+  const seccioTitol = seccio ? seccio.titol : ''
+  const tipusActualId = seccio ? seccio.tipus_id : null
+
+  useEffect(() => {
+    if (!open) return
+    let cancellat = false
+    setError(null)
+    setResultats(null)
+    setGrup(prev => (grups.includes(prev) ? prev : (grups[0] || '')))
+    setLoading(true)
+    ;(async () => {
+      try {
+        const tipus = await llistarTipusAdmin()
+        const altres = tipus.filter(tp => tp.id !== tipusActualId)
+        const seccionsPerTipus = await Promise.all(altres.map(tp => llistarSeccions(tp.id)))
+        if (cancellat) return
+        const llista = altres.map((tp, i) => ({ ...tp, seccions: seccionsPerTipus[i] || [] }))
+        const inicial = {}
+        for (const tp of llista) {
+          // Si el tipus ja te una seccio amb el mateix titol, es el desti mes probable
+          const igual = tp.seccions.find(sec => sec.titol === seccioTitol)
+          inicial[tp.id] = { marcat: false, desti: igual ? String(igual.id) : 'nova' }
+        }
+        setTipusList(llista)
+        setSel(inicial)
+      } catch (err) {
+        if (!cancellat) setError(err.message)
+      } finally {
+        if (!cancellat) setLoading(false)
+      }
+    })()
+    return () => { cancellat = true }
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [open, tipusActualId, seccioTitol])
+
+  const campsGrup = camps.filter(c => (c.grup || '') === grup)
+  const marcats = tipusList.filter(tp => sel[tp.id] && sel[tp.id].marcat)
+
+  function setDesti(tipusId, canvi) {
+    setSel(prev => ({ ...prev, [tipusId]: { ...prev[tipusId], ...canvi } }))
+  }
+
+  async function handleCopiar() {
+    if (!seccio || marcats.length === 0) return
+    setSaving(true)
+    setError(null)
+    try {
+      const destins = marcats.map(tp => {
+        const d = sel[tp.id].desti
+        return d === 'nova'
+          ? { tipus_id: tp.id, nova_seccio_titol: seccioTitol }
+          : { seccio_id: Number(d) }
+      })
+      const data = await copiarGrup(seccio.id, grup, destins)
+      setResultats(data.resultats)
+      const total = data.resultats.reduce((acc, r) => acc + r.creats, 0)
+      addToast(t('admin_camps.copia_toast', { tipus: data.resultats.length, n: total }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={resultats ? t('admin_camps.copia_resum') : t('admin_camps.copiar_grup_titol')}
+      footer={
+        resultats ? (
+          <Button type="button" variant="primary" onClick={onClose}>{t('common.tancar')}</Button>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="primary"
+              icon={<Icon name="Copy" size={14} />}
+              disabled={saving || loading || !grup || marcats.length === 0}
+              onClick={handleCopiar}
+            >
+              {saving ? t('admin_camps.copiant') : t('admin_camps.copiar')}
+            </Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancellar')}</Button>
+          </>
+        )
+      }
+    >
+      {error && (
+        <div className="alert alert-danger">
+          <Icon name="AlertCircle" size={14} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {resultats ? (
+        <ul className="copiar-grup-resultats">
+          {resultats.map(r => (
+            <li key={r.seccio_id}>
+              <strong>{r.tipus_nom}</strong>
+              <span className="copiar-grup-desti">
+                {' \u00b7 '}{r.seccio_titol}
+                {r.seccio_creada && ` (${t('admin_camps.copia_seccio_creada')})`}
+              </span>
+              <div className="copiar-grup-detall">
+                {t('admin_camps.copia_creats', { n: r.creats })}
+                {r.omesos.length > 0 && ` \u00b7 ${t('admin_camps.copia_omesos', { camps: r.omesos.join(', ') })}`}
+              </div>
+              {r.avisos.map((a, i) => (
+                <div key={i} className="copiar-grup-avis">
+                  <Icon name="AlertCircle" size={12} /> {a}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p className="admin-camps-help">{t('admin_camps.copiar_grup_desc')}</p>
+
+          <label>
+            {t('admin_camps.tria_grup')}
+            <select value={grup} onChange={e => setGrup(e.target.value)}>
+              {grups.map(g => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </label>
+
+          <h4 className="copiar-grup-titol">{t('admin_camps.camps_del_grup', { n: campsGrup.length })}</h4>
+          <ul className="copiar-grup-camps">
+            {campsGrup.map(c => (
+              <li key={c.id}>
+                <span>{c.label}</span>
+                <code>{c.name}</code>
+                <span className="admin-camps-row-type">{c.type}</span>
+                {c.formula && <span className="formula-badge" title={c.formula}><Icon name="Sigma" size={11} /></span>}
+              </li>
+            ))}
+          </ul>
+
+          <h4 className="copiar-grup-titol">{t('admin_camps.tipus_desti')}</h4>
+          {loading ? (
+            <p className="admin-camps-help">{t('common.carregant')}</p>
+          ) : tipusList.length === 0 ? (
+            <p className="admin-camps-help">{t('admin_camps.sense_tipus_desti')}</p>
+          ) : (
+            <ul className="copiar-grup-tipus">
+              {tipusList.map(tp => (
+                <li key={tp.id}>
+                  <label className="copiar-grup-check">
+                    <input
+                      type="checkbox"
+                      checked={!!(sel[tp.id] && sel[tp.id].marcat)}
+                      onChange={e => setDesti(tp.id, { marcat: e.target.checked })}
+                    />
+                    {tp.nom}
+                  </label>
+                  <select
+                    value={(sel[tp.id] && sel[tp.id].desti) || 'nova'}
+                    onChange={e => setDesti(tp.id, { desti: e.target.value })}
+                    disabled={!(sel[tp.id] && sel[tp.id].marcat)}
+                  >
+                    {tp.seccions.map(sec => (
+                      <option key={sec.id} value={String(sec.id)}>{sec.titol}</option>
+                    ))}
+                    <option value="nova">{t('admin_camps.crear_seccio_nova', { titol: seccioTitol })}</option>
+                  </select>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Modal>
+  )
+}
+
 export default function AdminCampsPage() {
   const { t } = useTranslation()
   const { seccioId } = useParams()
@@ -84,6 +274,7 @@ export default function AdminCampsPage() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [novaOpcio, setNovaOpcio] = useState('')
   const [importText, setImportText] = useState('')
+  const [copiarOpen, setCopiarOpen] = useState(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -261,6 +452,7 @@ export default function AdminCampsPage() {
 
   const hasRangsCondicionals = form.type === 'number' && controladorCamp && (controladorCamp.opcions || []).length > 0 && form.name !== controladorCamp.name
   const showRightPanel = camps.length > 0 || formOpen
+  const grups = [...new Set(camps.map(c => c.grup).filter(Boolean))]
 
   return (
     <>
@@ -279,6 +471,15 @@ export default function AdminCampsPage() {
           <p>{t('admin_camps.subtitol')}</p>
         </hgroup>
         <div className="admin-header-actions">
+          {grups.length > 0 && (
+            <Button
+              variant="outline"
+              icon={<Icon name="Copy" size={14} />}
+              onClick={() => setCopiarOpen(true)}
+            >
+              {t('admin_camps.copiar_grup')}
+            </Button>
+          )}
           <Button
             variant="primary"
             icon={<Icon name="Plus" size={14} />}
@@ -709,6 +910,14 @@ export default function AdminCampsPage() {
         </section>
         )}
       </div>
+
+      <CopiarGrupModal
+        open={copiarOpen}
+        onClose={() => setCopiarOpen(false)}
+        seccio={seccio}
+        camps={camps}
+        grups={grups}
+      />
     </>
   )
 }

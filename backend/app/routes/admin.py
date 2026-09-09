@@ -419,6 +419,127 @@ def duplicar_tipus(id):
     return jsonify(nou.to_dict()), 201
 
 
+# ===================== COPIAR GRUP DE CAMPS =====================
+
+FORMULA_FUNCS = {"min", "max", "abs", "round"}
+
+
+def _noms_formula(formula):
+    """Noms de camp referenciats per una formula (exclou les funcions)."""
+    if not formula:
+        return set()
+    ids = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", formula)
+    return {i for i in ids if i.lower() not in FORMULA_FUNCS}
+
+
+@bp.route("/api/admin/seccions/<int:seccio_id>/grups/copiar", methods=["POST"])
+@editor_or_admin_required
+def copiar_grup(seccio_id):
+    origen = db.get_or_404(Seccio, seccio_id)
+    tipus_origen = db.get_or_404(TipusAnalisi, origen.tipus_id)
+    data = request.get_json() or {}
+
+    grup = (data.get("grup") or "").strip()
+    if not grup:
+        return jsonify({"error": tr('grup_obligatori')}), 400
+
+    camps_origen = Camp.query.filter_by(seccio_id=origen.id, grup=grup).order_by(Camp.ordre).all()
+    if not camps_origen:
+        return jsonify({"error": tr('grup_sense_camps', grup=grup)}), 400
+
+    destins = data.get("destins") or []
+    if not destins:
+        return jsonify({"error": tr('cap_desti')}), 400
+
+    resultats = []
+    for d in destins:
+        seccio_creada = False
+        if d.get("seccio_id"):
+            desti = db.session.get(Seccio, d["seccio_id"])
+            if desti is None:
+                return jsonify({"error": tr('no_trobat')}), 404
+            tipus_desti = db.get_or_404(TipusAnalisi, desti.tipus_id)
+        elif d.get("tipus_id"):
+            tipus_desti = db.session.get(TipusAnalisi, d["tipus_id"])
+            if tipus_desti is None:
+                return jsonify({"error": tr('no_trobat')}), 404
+            titol = (d.get("nova_seccio_titol") or "").strip() or origen.titol
+            max_ordre_s = db.session.query(db.func.max(Seccio.ordre)).filter_by(tipus_id=tipus_desti.id).scalar() or 0
+            desti = Seccio(tipus_id=tipus_desti.id, titol=titol, ordre=max_ordre_s + 1)
+            db.session.add(desti)
+            db.session.flush()
+            seccio_creada = True
+        else:
+            db.session.rollback()
+            return jsonify({"error": tr('desti_invalid')}), 400
+
+        # Dins el mateix tipus dos camps amb el mateix name comparteixen dades[name]
+        if tipus_desti.id == tipus_origen.id:
+            db.session.rollback()
+            return jsonify({"error": tr('desti_mateix_tipus', nom=tipus_desti.nom)}), 400
+
+        existents = {c.name for c in Camp.query.filter_by(seccio_id=desti.id).all()}
+        max_ordre = db.session.query(db.func.max(Camp.ordre)).filter_by(seccio_id=desti.id).scalar() or 0
+
+        # Noms disponibles al tipus desti un cop feta la copia (per validar formules)
+        noms_desti = set()
+        for s_d in tipus_desti.seccions:
+            for c_d in s_d.camps:
+                noms_desti.add(c_d.name)
+        noms_desti |= {c.name for c in camps_origen}
+
+        creats = 0
+        omesos = []
+        avisos = []
+        for i, camp in enumerate(camps_origen, start=1):
+            if camp.name in existents:
+                omesos.append(camp.name)
+                continue
+            db.session.add(Camp(
+                seccio_id=desti.id,
+                name=camp.name,
+                label=camp.label,
+                type=camp.type,
+                required=camp.required,
+                ordre=max_ordre + i,
+                grup=camp.grup,
+                opcions=camp.opcions,
+                alerta_min=camp.alerta_min,
+                alerta_max=camp.alerta_max,
+                alerta_color_min=camp.alerta_color_min,
+                alerta_color_max=camp.alerta_color_max,
+                formula=camp.formula,
+                rangs_condicionals=camp.rangs_condicionals,
+            ))
+            creats += 1
+
+            absents = sorted(_noms_formula(camp.formula) - noms_desti)
+            if absents:
+                avisos.append(tr('avis_formula_camp_absent', label=camp.label,
+                                 camps=", ".join(absents)))
+            if camp.rangs_condicionals:
+                if not tipus_desti.camp_controlador:
+                    avisos.append(tr('avis_rangs_sense_controlador', label=camp.label))
+                elif tipus_desti.camp_controlador != tipus_origen.camp_controlador:
+                    avisos.append(tr('avis_rangs_altre_controlador', label=camp.label,
+                                     origen=tipus_origen.camp_controlador or "-",
+                                     desti=tipus_desti.camp_controlador))
+
+        resultats.append({
+            "tipus_id": tipus_desti.id,
+            "tipus_nom": tipus_desti.nom,
+            "seccio_id": desti.id,
+            "seccio_titol": desti.titol,
+            "seccio_creada": seccio_creada,
+            "creats": creats,
+            "omesos": omesos,
+            "avisos": avisos,
+        })
+
+    db.session.commit()
+    return jsonify({"resultats": resultats})
+
+
 # ===================== ESTADISTIQUES =====================
 
 @bp.route("/api/admin/estadistiques", methods=["GET"])

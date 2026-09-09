@@ -192,6 +192,20 @@ export async function duplicarTipus(id) {
   return res.json()
 }
 
+// ---- Copiar grup de camps ----
+
+export async function copiarGrup(seccioId, grup, destins) {
+  const res = await fetch(`${BASE}/seccions/${seccioId}/grups/copiar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...langHeaders() },
+    credentials: 'include',
+    body: JSON.stringify({ grup, destins }),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || i18n.t('errors.copiant_grup'))
+  return data
+}
+
 // ---- Estadistiques ----
 
 export async function obtenirEstadistiques() {

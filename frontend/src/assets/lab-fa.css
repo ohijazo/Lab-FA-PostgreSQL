@@ -5136,3 +5136,77 @@ input.btn {
   position: sticky;
   bottom: 0;
 }
+
+/* ===== Modal: copiar grup de camps a altres tipus ===== */
+.copiar-grup-titol {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+.copiar-grup-camps {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--lab-border);
+  border-radius: var(--lab-radius, 6px);
+  background: var(--lab-bg-subtle);
+  max-height: 11rem;
+  overflow-y: auto;
+}
+.copiar-grup-camps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-size: 0.85rem;
+}
+.copiar-grup-camps code {
+  font-family: var(--lab-font-mono, monospace);
+  font-size: 0.75rem;
+  color: var(--lab-text-muted);
+}
+.copiar-grup-tipus {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.copiar-grup-tipus li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--lab-border);
+}
+.copiar-grup-tipus li:last-child { border-bottom: none; }
+.copiar-grup-tipus select { margin: 0; }
+.copiar-grup-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  cursor: pointer;
+}
+.copiar-grup-check input { margin: 0; }
+@media (max-width: 560px) {
+  .copiar-grup-tipus li { grid-template-columns: 1fr; gap: 0.35rem; }
+}
+.copiar-grup-resultats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.copiar-grup-resultats li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--lab-border);
+}
+.copiar-grup-resultats li:last-child { border-bottom: none; }
+.copiar-grup-desti { color: var(--lab-text-muted); font-size: 0.85rem; }
+.copiar-grup-detall { font-size: 0.85rem; margin-top: 0.15rem; }
+.copiar-grup-avis {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--lab-warning, #b45309);
+}

@@ -325,7 +325,23 @@
     "camp_eliminat": "Campo eliminado",
     "tab_general": "General",
     "editor_buit_titol": "Selecciona un campo",
-    "editor_buit_desc": "Elige un campo de la lista para editarlo, o crea uno nuevo con el botón de arriba."
+    "editor_buit_desc": "Elige un campo de la lista para editarlo, o crea uno nuevo con el botón de arriba.",
+    "copiar_grup": "Copiar grupo...",
+    "copiar_grup_titol": "Copiar un grupo de campos a otros tipos",
+    "copiar_grup_desc": "Copia todos los campos de un grupo de esta sección hacia otros tipos de análisis. Los campos que ya existan en el destino se omiten.",
+    "tria_grup": "Grupo a copiar",
+    "camps_del_grup": "Campos que se copiarán ({{n}})",
+    "tipus_desti": "Tipos de destino",
+    "crear_seccio_nova": "Crear sección nueva \"{{titol}}\"",
+    "sense_tipus_desti": "No hay ningún otro tipo de análisis donde copiar el grupo.",
+    "copiar": "Copiar",
+    "copiant": "Copiando...",
+    "copia_resum": "Resultado de la copia",
+    "copia_creats": "{{n}} campos creados",
+    "copia_omesos": "Ya estaban: {{camps}}",
+    "copia_seccio_creada": "sección creada",
+    "copia_toast": "Grupo copiado a {{tipus}} tipos ({{n}} campos creados)",
+    "cap_grup": "Esta sección no tiene ningún grupo de campos."
   },
   "admin_users": {
     "breadcrumb_config": "Configuración",
@@ -488,7 +504,8 @@
     "eliminant_usuari": "Error eliminando usuario",
     "carregant_adjunts": "Error cargando los adjuntos",
     "pujant_adjunt": "Error subiendo el archivo",
-    "eliminant_adjunt": "Error eliminando el adjunto"
+    "eliminant_adjunt": "Error eliminando el adjunto",
+    "copiant_grup": "Error copiando el grupo"
   },
   "dashboard": {
     "no_kpis": "No hay datos para mostrar KPIs.",

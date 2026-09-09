@@ -325,7 +325,23 @@
     "camp_eliminat": "Camp eliminat",
     "tab_general": "General",
     "editor_buit_titol": "Selecciona un camp",
-    "editor_buit_desc": "Tria un camp de la llista per editar-lo, o crea'n un de nou amb el botó de dalt."
+    "editor_buit_desc": "Tria un camp de la llista per editar-lo, o crea'n un de nou amb el botó de dalt.",
+    "copiar_grup": "Copiar grup...",
+    "copiar_grup_titol": "Copiar un grup de camps a altres tipus",
+    "copiar_grup_desc": "Copia tots els camps d'un grup d'aquesta seccio cap a altres tipus d'analisi. Els camps que ja existeixin al desti s'ometen.",
+    "tria_grup": "Grup a copiar",
+    "camps_del_grup": "Camps que es copiaran ({{n}})",
+    "tipus_desti": "Tipus de desti",
+    "crear_seccio_nova": "Crear seccio nova \"{{titol}}\"",
+    "sense_tipus_desti": "No hi ha cap altre tipus d'analisi on copiar el grup.",
+    "copiar": "Copiar",
+    "copiant": "Copiant...",
+    "copia_resum": "Resultat de la copia",
+    "copia_creats": "{{n}} camps creats",
+    "copia_omesos": "Ja hi eren: {{camps}}",
+    "copia_seccio_creada": "seccio creada",
+    "copia_toast": "Grup copiat a {{tipus}} tipus ({{n}} camps creats)",
+    "cap_grup": "Aquesta seccio no te cap grup de camps."
   },
   "admin_users": {
     "breadcrumb_config": "Configuracio",
@@ -488,7 +504,8 @@
     "eliminant_usuari": "Error eliminant usuari",
     "carregant_adjunts": "Error carregant els adjunts",
     "pujant_adjunt": "Error pujant el fitxer",
-    "eliminant_adjunt": "Error eliminant l'adjunt"
+    "eliminant_adjunt": "Error eliminant l'adjunt",
+    "copiant_grup": "Error copiant el grup"
   },
   "dashboard": {
     "no_kpis": "No hi ha dades per mostrar KPIs.",
