@@ -20,7 +20,7 @@ export default function AdminTipusPage() {
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
-  const [form, setForm] = useState({ nom: '', descripcio: '' })
+  const [form, setForm] = useState({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1 })
 
   async function fetchData() {
     setLoading(true)
@@ -38,13 +38,13 @@ export default function AdminTipusPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ nom: '', descripcio: '' })
+    setForm({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1 })
     setEditingId(null)
     setShowForm(false)
   }
 
   function startEdit(t) {
-    setForm({ nom: t.nom, descripcio: t.descripcio || '' })
+    setForm({ nom: t.nom, descripcio: t.descripcio || '', prefix_codi: t.prefix_codi || '', proper_numero_codi: t.proper_numero_codi || 1 })
     setEditingId(t.id)
     setShowForm(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -174,6 +174,30 @@ export default function AdminTipusPage() {
                 onChange={e => setForm({ ...form, descripcio: e.target.value })}
               />
             </label>
+            <div className="grid">
+              <label>
+                {t('admin_tipus.prefix_codi')}
+                <input
+                  type="text"
+                  value={form.prefix_codi}
+                  maxLength={10}
+                  placeholder="C"
+                  onChange={e => setForm({ ...form, prefix_codi: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('admin_tipus.proper_numero_codi')}
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={form.proper_numero_codi}
+                  onChange={e => setForm({ ...form, proper_numero_codi: e.target.value })}
+                  required
+                />
+              </label>
+            </div>
+            <small>{t('admin_tipus.prefix_codi_ajuda')}</small>
             <Button type="submit" icon={<Icon name="Save" size={14} />}>
               {editingId ? t('common.desar_canvis') : t('common.crear')}
             </Button>
@@ -215,7 +239,7 @@ export default function AdminTipusPage() {
               return (
                 <tr key={tp.id}>
                   <td><strong>{tp.nom}</strong></td>
-                  <td><code>{tp.slug}</code></td>
+                  <td><code>{tp.slug}</code>{tp.prefix_codi && <> · <code title={t('admin_tipus.prefix_codi')}>{tp.prefix_codi}-</code></>}</td>
                   <td>{tp.descripcio}</td>
                   <td>{st.total_analisis}</td>
                   <td>{st.ultima_analisi ? new Date(st.ultima_analisi).toLocaleDateString(i18n.language === 'es' ? 'es-ES' : 'ca-ES') : '—'}</td>

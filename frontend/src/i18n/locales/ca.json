@@ -178,6 +178,7 @@
     "email_adjuntar": "Adjuntar imatges"
   },
   "form": {
+    "codi_automatic": "Automàtic",
     "nou_analisi": "Nou Anàlisi — {{nom}}",
     "duplicar_analisi": "Duplicar Anàlisi — {{nom}}",
     "duplicar_msg": "S'han copiat les dades de l'anàlisi original. Modifica el que calgui i desa.",
@@ -218,6 +219,9 @@
     "resum_per": "Resum per {{label}}"
   },
   "admin_tipus": {
+    "prefix_codi": "Prefix del codi",
+    "proper_numero_codi": "Proper número",
+    "prefix_codi_ajuda": "Si hi ha prefix, cada anàlisi nova rep el codi automàticament (ex.: C → C-0001, C-0002...) i el camp 'codi' queda de només lectura. Buit = codi manual.",
     "titol": "Configuracio - Tipus d'analisi",
     "subtitol": "Gestiona els tipus d'analisi, les seves seccions i camps",
     "nou_tipus": "Nou tipus",

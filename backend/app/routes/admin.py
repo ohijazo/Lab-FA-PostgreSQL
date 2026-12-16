@@ -77,6 +77,9 @@ def crear_tipus():
     )
     if "columnes_llista" in data:
         t.set_columnes_llista(data["columnes_llista"])
+    error = _aplica_codi_automatic(t, data)
+    if error:
+        return error
     db.session.add(t)
     db.session.commit()
     return jsonify(t.to_dict()), 201
@@ -114,8 +117,34 @@ def editar_tipus(id):
     if "camp_controlador" in data:
         v = (data.get("camp_controlador") or "").strip()
         t.camp_controlador = v or None
+    error = _aplica_codi_automatic(t, data)
+    if error:
+        return error
     db.session.commit()
     return jsonify(t.to_dict())
+
+
+def _aplica_codi_automatic(t, data):
+    """Aplica prefix_codi i proper_numero_codi si venen a data. Retorna una resposta d'error o None."""
+    if "prefix_codi" in data:
+        prefix = (data.get("prefix_codi") or "").strip()[:10] or None
+        if prefix:
+            altre = TipusAnalisi.query.filter(
+                TipusAnalisi.prefix_codi == prefix,
+                TipusAnalisi.id != t.id,
+            ).first()
+            if altre:
+                return jsonify({"error": tr('prefix_codi_duplicat', prefix=prefix, nom=altre.nom)}), 409
+        t.prefix_codi = prefix
+    if "proper_numero_codi" in data:
+        try:
+            n = int(data.get("proper_numero_codi"))
+        except (TypeError, ValueError):
+            n = 0
+        if n < 1:
+            return jsonify({"error": tr('proper_numero_invalid')}), 400
+        t.proper_numero_codi = n
+    return None
 
 
 @bp.route("/api/admin/tipus/<int:id>", methods=["DELETE"])

@@ -465,15 +465,33 @@ def detall(slug, id):
 @bp.route("/api/analisis/<slug>", methods=["POST"])
 @write_required
 def crear(slug):
-    _get_tipus_or_404(slug)
+    tp = _get_tipus_or_404(slug)
 
     data = request.get_json()
     for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by"):
         data.pop(key, None)
 
+    if tp.prefix_codi:
+        # Codi automàtic. El FOR UPDATE bloqueja la fila del tipus fins al commit:
+        # dues creacions alhora (encara que siguin de workers diferents) fan cua
+        # i no poden obtenir el mateix número.
+        tp = TipusAnalisi.query.filter_by(id=tp.id).with_for_update().one()
+        n = tp.proper_numero_codi or 1
+        while True:
+            codi = f"{tp.prefix_codi}-{n:04d}"
+            # Salta els codis que ja existeixin (p. ex. posats a mà abans d'activar el prefix)
+            if not Analisi.query.filter_by(tipus=slug).filter(
+                Analisi.dades["codi"].as_string() == codi
+            ).first():
+                break
+            n += 1
+        data["codi"] = codi
+        tp.proper_numero_codi = n + 1
+    else:
+        codi = str(data.get("codi") or "").strip()
+
     # Validate unique codi within this tipus
-    codi = str(data.get("codi") or "").strip()
-    if codi:
+    if codi and not tp.prefix_codi:
         existing = Analisi.query.filter_by(tipus=slug).filter(
             Analisi.dades["codi"].as_string() == codi
         ).first()
@@ -512,9 +530,18 @@ def editar(slug, id):
     for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by"):
         data.pop(key, None)
 
+    tp = _get_tipus_or_404(slug)
+    if tp.prefix_codi:
+        # Amb codi automàtic el codi no es pot canviar: es conserva el que ja tenia
+        codi_actual = a.get_dades().get("codi")
+        if codi_actual:
+            data["codi"] = codi_actual
+        else:
+            data.pop("codi", None)
+
     # Validate unique codi within this tipus (excluding current record)
     codi = str(data.get("codi") or "").strip()
-    if codi:
+    if codi and not tp.prefix_codi:
         existing = Analisi.query.filter_by(tipus=slug).filter(
             Analisi.dades["codi"].as_string() == codi,
             Analisi.id != id,

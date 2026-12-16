@@ -63,6 +63,9 @@ class TipusAnalisi(db.Model):
     descripcio = db.Column(db.String(255), default="")
     columnes_llista = db.Column(JSONB, default=list)
     camp_controlador = db.Column(db.String(100), nullable=True)
+    # Codi automàtic: si hi ha prefix, en crear una anàlisi s'assigna "<prefix>-0001", "<prefix>-0002"...
+    prefix_codi = db.Column(db.String(10), nullable=True)
+    proper_numero_codi = db.Column(db.Integer, nullable=False, default=1, server_default="1")
 
     seccions = db.relationship("Seccio", backref="tipus", cascade="all, delete-orphan",
                                order_by="Seccio.ordre")
@@ -81,6 +84,8 @@ class TipusAnalisi(db.Model):
             "descripcio": self.descripcio,
             "columnes_llista": self.get_columnes_llista(),
             "camp_controlador": self.camp_controlador or "",
+            "prefix_codi": self.prefix_codi or "",
+            "proper_numero_codi": self.proper_numero_codi or 1,
         }
 
     def to_config(self):
@@ -92,6 +97,8 @@ class TipusAnalisi(db.Model):
             "descripcio": self.descripcio,
             "columnes_llista": self.get_columnes_llista(),
             "camp_controlador": self.camp_controlador or "",
+            "prefix_codi": self.prefix_codi or "",
+            "proper_numero_codi": self.proper_numero_codi or 1,
             "seccions": [s.to_dict() for s in self.seccions],
         }
 

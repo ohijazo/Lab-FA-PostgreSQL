@@ -66,7 +66,7 @@ export default function NouAnalisiPage() {
           {t('form.duplicar_msg')}
         </p>
       )}
-      <AnalisisForm seccions={config.seccions} initialData={duplicatDe} onSubmit={handleSubmit} onCancel={() => navigate(`/${tipus}`)} submitting={submitting} tipusConfig={config} storageKey={`form:${tipus}`} />
+      <AnalisisForm seccions={config.seccions} initialData={duplicatDe && config.prefix_codi ? { ...duplicatDe, codi: '' } : duplicatDe}onSubmit={handleSubmit} onCancel={() => navigate(`/${tipus}`)} submitting={submitting} tipusConfig={config} storageKey={`form:${tipus}`} />
     </>
   )
 }

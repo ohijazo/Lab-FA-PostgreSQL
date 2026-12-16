@@ -178,6 +178,7 @@
     "email_adjuntar": "Adjuntar imágenes"
   },
   "form": {
+    "codi_automatic": "Automático",
     "nou_analisi": "Nuevo Análisis — {{nom}}",
     "duplicar_analisi": "Duplicar Análisis — {{nom}}",
     "duplicar_msg": "Se han copiado los datos del análisis original. Modifica lo necesario y guarda.",
@@ -218,6 +219,9 @@
     "resum_per": "Resumen por {{label}}"
   },
   "admin_tipus": {
+    "prefix_codi": "Prefijo del código",
+    "proper_numero_codi": "Próximo número",
+    "prefix_codi_ajuda": "Si hay prefijo, cada análisis nuevo recibe el código automáticamente (ej.: C → C-0001, C-0002...) y el campo 'codi' queda de solo lectura. Vacío = código manual.",
     "titol": "Configuración - Tipos de análisis",
     "subtitol": "Gestiona los tipos de análisis, sus secciones y campos",
     "nou_tipus": "Nuevo tipo",

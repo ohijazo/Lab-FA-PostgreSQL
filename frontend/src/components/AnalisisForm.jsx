@@ -160,6 +160,22 @@ export default function AnalisisForm({ seccions, initialData = {}, onSubmit, onC
         </label>
       )
     }
+    // Amb prefix de codi al tipus, el codi l'assigna el servidor en crear l'anàlisi
+    if (camp.name === 'codi' && tipusConfig?.prefix_codi) {
+      return (
+        <label key={camp.name} className="form-camp form-camp-calc">
+          <span className="form-camp-label">{camp.label}</span>
+          <input
+            type="text"
+            name={camp.name}
+            value={form[camp.name] || ''}
+            placeholder={t('form.codi_automatic')}
+            readOnly
+            tabIndex={-1}
+          />
+        </label>
+      )
+    }
     const isCalc = !!(camp.formula && camp.formula.trim())
     const displayValue = isCalc ? (computed[camp.name] ?? '') : (form[camp.name] || '')
     const alertColor = getAlertaColor(camp, displayValue, computed, tipusConfig)
