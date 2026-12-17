@@ -3525,7 +3525,9 @@ input.btn {
 }
 .detall-valoracio-buttons {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* 2 o 3 botons segons si el tipus mostra APTO / NO APTO */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--lab-space-3);
 }
 .detall-valoracio-btn {
@@ -4775,6 +4777,7 @@ input.btn {
 /* Tauleta vertical (fins 768px) */
 @media (max-width: 768px) {
   .detall-valoracio-buttons {
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
   .recepcio-tabs {
@@ -5298,4 +5301,22 @@ input.btn {
   .detail-subgrup-cos[hidden] {
     display: block !important;
   }
+}
+
+/* Etiqueta "1r": primera anàlisi de cada valor del camp agrupador */
+.primer-badge {
+  display: inline-block;
+  margin-left: .4rem;
+  padding: 0 .4rem;
+  border: 1px solid #93c5fd;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: .75em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+[data-theme="dark"] .primer-badge {
+  background: #1e3a8a; color: #dbeafe; border-color: #3b82f6;
 }

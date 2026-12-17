@@ -42,6 +42,7 @@ export default function AdminSeccionsPage() {
   const [form, setForm] = useState({ titol: '' })
   const [columnesLlista, setColumnesLlista] = useState([])
   const [campControlador, setCampControlador] = useState('')
+  const [campAgrupador, setCampAgrupador] = useState('')
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -59,6 +60,7 @@ export default function AdminSeccionsPage() {
       setSeccions(secs)
       setColumnesLlista(t.columnes_llista || [])
       setCampControlador(t.camp_controlador || '')
+      setCampAgrupador(t.camp_agrupador || '')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -96,6 +98,18 @@ export default function AdminSeccionsPage() {
     try {
       await editarTipus(tipusId, { camp_controlador: campControlador })
       addToast(t('admin_seccions.controlador_desat', 'Controlador desat'))
+      await fetchData()
+    } catch (err) {
+      setError(err.message)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  async function saveCampAgrupador() {
+    setError(null)
+    try {
+      await editarTipus(tipusId, { camp_agrupador: campAgrupador })
+      addToast(t('admin_seccions.agrupador_desat'))
       await fetchData()
     } catch (err) {
       setError(err.message)
@@ -480,6 +494,20 @@ export default function AdminSeccionsPage() {
                 </fieldset>
               ))}
               <button onClick={saveColumnes}>{t('admin_seccions.desar_columnes')}</button>
+            </article>
+          )}
+
+          {totsCamps.length > 0 && (
+            <article>
+              <header><strong>{t('admin_seccions.camp_agrupador')}</strong></header>
+              <p>{t('admin_seccions.camp_agrupador_desc')}</p>
+              <select value={campAgrupador} onChange={e => setCampAgrupador(e.target.value)}>
+                <option value="">{t('admin_seccions.camp_agrupador_cap')}</option>
+                {totsCamps.map(c => (
+                  <option key={c.id} value={c.name}>{c.seccioTitol} · {c.label}</option>
+                ))}
+              </select>
+              <button onClick={saveCampAgrupador}>{t('common.desar')}</button>
             </article>
           )}
         </>

@@ -51,9 +51,12 @@ def _identif_per_tipus():
 def _build_snapshot(q):
     """Retorna la llista d'anàlisis d'avui, filtrada per q, per a la recepció."""
     inici, fi = _rang_avui()
+    # Només els tipus que fan servir la valoració APTO / NO APTO
+    slugs_apte = db.select(TipusAnalisi.slug).where(TipusAnalisi.mostra_apte.is_(True))
     query = Analisi.query.filter(
         Analisi.created_at >= inici,
         Analisi.created_at < fi,
+        Analisi.tipus.in_(slugs_apte),
     )
     if q:
         q_lower = q.lower()

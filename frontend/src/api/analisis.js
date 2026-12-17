@@ -76,6 +76,21 @@ export async function marcarApte(tipus, id, apte) {
   return res.json()
 }
 
+// Anterior / seguent dins la llista, amb els mateixos filtres i ordre que la llista
+export async function obtenirVeins(tipus, id, { q = '', sort = '', sort_dir = '', filters = {}, estat = '' } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (sort) params.set('sort', sort)
+  if (sort_dir) params.set('sort_dir', sort_dir)
+  if (estat) params.set('estat', estat)
+  for (const [key, val] of Object.entries(filters)) {
+    if (val) params.set(key, val)
+  }
+  const res = await fetch(`/api/analisis/${tipus}/${id}/veins?${params}`, { credentials: 'include', headers: langHeaders() })
+  if (!res.ok) return { anterior: null, seguent: null }
+  return res.json()
+}
+
 export async function obtenirAnalisi(tipus, id) {
   const res = await fetch(`/api/analisis/${tipus}/${id}`, { credentials: 'include', headers: langHeaders() })
   if (!res.ok) throw new Error(i18n.t('errors.carregant_analisi'))

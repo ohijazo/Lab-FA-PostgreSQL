@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import i18n from '../i18n/index.js'
-import { obtenirAnalisi, eliminarAnalisi, obtenirConfig, enviarEmail, obtenirEmailsAnalisi, marcarFinalitzat, marcarAlerta, marcarApte } from '../api/analisis'
+import { obtenirAnalisi, eliminarAnalisi, obtenirConfig, enviarEmail, obtenirEmailsAnalisi, marcarFinalitzat, marcarAlerta, marcarApte, obtenirVeins } from '../api/analisis'
 import useShortcut from '../hooks/useShortcut'
 import Skeleton from '../components/ui/Skeleton'
 import AnalisisDetail from '../components/AnalisisDetail'
@@ -47,10 +47,14 @@ export default function DetallPage() {
   const { t } = useTranslation()
   const { tipus, id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { addToast } = useToast()
   const confirm = useConfirm()
   const { user } = useAuth()
   const isViewer = user?.role === 'viewer'
+  // Filtres i ordre de la llista d'on venim (per anar a l'anterior / seguent)
+  const llistaParams = location.state?.llistaParams
+  const [veins, setVeins] = useState({ anterior: null, seguent: null })
   const [config, setConfig] = useState(null)
   const [analisi, setAnalisi] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -75,6 +79,16 @@ export default function DetallPage() {
     obtenirEmailsAnalisi(tipus, id).then(setEmailLogs)
   }, [tipus, id])
 
+  useEffect(() => {
+    setVeins({ anterior: null, seguent: null })
+    obtenirVeins(tipus, id, llistaParams || {}).then(setVeins)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipus, id])
+
+  function anarA(veiId) {
+    if (veiId) navigate(`/${tipus}/${veiId}`, { state: location.state })
+  }
+
   const { titleField, metaFields, fieldMap } = useMemo(() => {
     if (!config) return { titleField: null, metaFields: [], fieldMap: {} }
     const fm = buildFieldMap(config.seccions)
@@ -85,6 +99,8 @@ export default function DetallPage() {
       fieldMap: fm,
     }
   }, [config])
+
+  const mostraApte = config?.mostra_apte !== false
 
   async function handleDelete() {
     const codi = analisi?.codi || `#${analisi?.id ?? ''}`
@@ -111,6 +127,9 @@ export default function DetallPage() {
   useShortcut(['e', 'E'], () => { if (!isViewer) navigate(`/${tipus}/${id}/editar`) })
   // Shortcut: 'n' crea un nou anàlisi (només editors)
   useShortcut(['n', 'N'], () => { if (!isViewer) navigate(`/${tipus}/nou`) })
+  // Fletxes: anàlisi anterior / següent de la llista
+  useShortcut('ArrowLeft', () => anarA(veins.anterior))
+  useShortcut('ArrowRight', () => anarA(veins.seguent))
 
   async function handleToggleFinalitzat() {
     if (togglingFinalitzat) return
@@ -322,7 +341,7 @@ export default function DetallPage() {
                   : <><Icon name="Plus" size={12} /> {t('detall.alerta')}</>}
               </button>
             )}
-            {isViewer ? (
+            {mostraApte && (isViewer ? (
               <span className={`estat-badge estat-apte-${analisi.apte || 'pendent'}`}>
                 {analisi.apte === 'apte' ? <><Icon name="Check" size={12} /> {t('detall.apte')}</>
                   : analisi.apte === 'no_apte' ? <><Icon name="X" size={12} /> {t('detall.no_apte')}</>
@@ -340,6 +359,11 @@ export default function DetallPage() {
                   : analisi.apte === 'no_apte' ? <><Icon name="X" size={12} /> {t('detall.no_apte')}</>
                   : <><Icon name="HelpCircle" size={12} /> {t('detall.pendent_apte')}</>}
               </button>
+            ))}
+            {analisi.primer_agrupador && (
+              <span className="estat-badge primer-badge" title={t('llista.primer_agrupador_ajuda')}>
+                {t('llista.primer_agrupador')}
+              </span>
             )}
           </h2>
           {(analisi.created_by || analisi.updated_by) && (
@@ -358,6 +382,12 @@ export default function DetallPage() {
               {t('llista.nou_analisi')}
             </Button>
           )}
+          <Button variant="outline" size="sm" icon={<Icon name="ChevronLeft" size={12} />} onClick={() => anarA(veins.anterior)} disabled={!veins.anterior} title={t('detall.anterior_ajuda')}>
+            {t('detall.anterior')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => anarA(veins.seguent)} disabled={!veins.seguent} title={t('detall.seguent_ajuda')}>
+            {t('detall.seguent')} <Icon name="ChevronRight" size={12} />
+          </Button>
           <Button variant="ghost" size="sm" icon={<Icon name="ArrowLeft" size={12} />} onClick={() => navigate(`/${tipus}`)}>
             {t('detall.tornar_llista')}
           </Button>
@@ -372,7 +402,7 @@ export default function DetallPage() {
                 size="sm"
                 icon={<Icon name="Copy" size={12} />}
                 onClick={() => {
-                  const { id: _id, created_at, updated_at, created_by, updated_by, tipus: _t, ...dades } = analisi
+                  const { id: _id, created_at, updated_at, created_by, updated_by, tipus: _t, primer_agrupador: _p, ...dades } = analisi
                   navigate(`/${tipus}/nou`, { state: { duplicatDe: dades } })
                 }}
               >
@@ -422,6 +452,7 @@ export default function DetallPage() {
                 {analisi.alerta ? t('detall.alerta') : t('detall.afegir_alerta')}
               </span>
             </button>
+            {mostraApte && (
             <button
               type="button"
               className={`detall-valoracio-btn is-apte-${analisi.apte || 'pendent'}`}
@@ -441,6 +472,7 @@ export default function DetallPage() {
                     : t('detall.pendent_apte')}
               </span>
             </button>
+            )}
           </div>
         </div>
       )}

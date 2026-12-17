@@ -20,7 +20,7 @@ export default function AdminTipusPage() {
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
-  const [form, setForm] = useState({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1 })
+  const [form, setForm] = useState({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1, mostra_apte: true })
 
   async function fetchData() {
     setLoading(true)
@@ -38,13 +38,13 @@ export default function AdminTipusPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1 })
+    setForm({ nom: '', descripcio: '', prefix_codi: '', proper_numero_codi: 1, mostra_apte: true })
     setEditingId(null)
     setShowForm(false)
   }
 
   function startEdit(t) {
-    setForm({ nom: t.nom, descripcio: t.descripcio || '', prefix_codi: t.prefix_codi || '', proper_numero_codi: t.proper_numero_codi || 1 })
+    setForm({ nom: t.nom, descripcio: t.descripcio || '', prefix_codi: t.prefix_codi || '', proper_numero_codi: t.proper_numero_codi || 1, mostra_apte: t.mostra_apte !== false })
     setEditingId(t.id)
     setShowForm(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -198,6 +198,16 @@ export default function AdminTipusPage() {
               </label>
             </div>
             <small>{t('admin_tipus.prefix_codi_ajuda')}</small>
+            <label>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={form.mostra_apte}
+                onChange={e => setForm({ ...form, mostra_apte: e.target.checked })}
+              />
+              {t('admin_tipus.mostra_apte')}
+            </label>
+            <small>{t('admin_tipus.mostra_apte_ajuda')}</small>
             <Button type="submit" icon={<Icon name="Save" size={14} />}>
               {editingId ? t('common.desar_canvis') : t('common.crear')}
             </Button>

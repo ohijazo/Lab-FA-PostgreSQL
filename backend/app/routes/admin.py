@@ -74,6 +74,8 @@ def crear_tipus():
         slug=slug,
         descripcio=data.get("descripcio", ""),
         camp_controlador=(data.get("camp_controlador") or "").strip() or None,
+        mostra_apte=bool(data.get("mostra_apte", True)),
+        camp_agrupador=(data.get("camp_agrupador") or "").strip() or None,
     )
     if "columnes_llista" in data:
         t.set_columnes_llista(data["columnes_llista"])
@@ -117,6 +119,11 @@ def editar_tipus(id):
     if "camp_controlador" in data:
         v = (data.get("camp_controlador") or "").strip()
         t.camp_controlador = v or None
+    if "mostra_apte" in data:
+        t.mostra_apte = bool(data["mostra_apte"])
+    if "camp_agrupador" in data:
+        v = (data.get("camp_agrupador") or "").strip()
+        t.camp_agrupador = v or None
     error = _aplica_codi_automatic(t, data)
     if error:
         return error
@@ -412,6 +419,8 @@ def duplicar_tipus(id):
         descripcio=original.descripcio,
         columnes_llista=original.get_columnes_llista(),
         camp_controlador=original.camp_controlador,
+        mostra_apte=original.mostra_apte,
+        camp_agrupador=original.camp_agrupador,
     )
     db.session.add(nou)
     db.session.flush()

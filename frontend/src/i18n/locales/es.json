@@ -131,7 +131,9 @@
     "marcar_finalitzat": "Marcar como finalizado",
     "marcar_pendent": "Marcar como pendiente",
     "col_adjunts": "Adjuntos",
-    "col_adjunts_n": "{{count}} adjunto(s)"
+    "col_adjunts_n": "{{count}} adjunto(s)",
+    "primer_agrupador": "1º",
+    "primer_agrupador_ajuda": "Primer análisis con este valor del campo agrupador"
   },
   "detall": {
     "informe_analisi": "Informe de análisis",
@@ -175,7 +177,11 @@
     "marcat_no_apte": "Marcado como NO APTO",
     "marcat_pendent_apte": "Valoración borrada (pendiente)",
     "valoracio_titol": "Valoración",
-    "email_adjuntar": "Adjuntar imágenes"
+    "email_adjuntar": "Adjuntar imágenes",
+    "anterior": "Anterior",
+    "seguent": "Siguiente",
+    "anterior_ajuda": "Análisis anterior de la lista (←)",
+    "seguent_ajuda": "Análisis siguiente de la lista (→)"
   },
   "form": {
     "codi_automatic": "Automático",
@@ -248,7 +254,9 @@
     "title_duplicar": "Crear una copia de este tipo con todas las secciones y campos",
     "title_eliminar": "Eliminar el tipo y todas sus secciones y campos",
     "title_plantilla": "Descarga un Excel vacío con las cabeceras correctas para rellenar y después importar los datos",
-    "title_importar": "Importa datos desde un Excel. Utiliza la plantilla para asegurar el formato correcto"
+    "title_importar": "Importa datos desde un Excel. Utiliza la plantilla para asegurar el formato correcto",
+    "mostra_apte": "Mostrar APTO / NO APTO",
+    "mostra_apte_ajuda": "Valoración de entrada (pantalla Recepción). Desactívalo en los tipos que no la usan."
   },
   "admin_seccions": {
     "breadcrumb_tipus": "Tipos",
@@ -284,7 +292,11 @@
     "rangs_stat_camps": "campos configurados",
     "configurar_rangs": "Configurar rangos",
     "editar_rangs": "Editar rangos",
-    "canviar_ctrl": "Cambiar controlador"
+    "canviar_ctrl": "Cambiar controlador",
+    "camp_agrupador": "Campo agrupador (primero de cada valor)",
+    "camp_agrupador_desc": "Marca con la etiqueta «1º» el análisis más antiguo de cada valor de este campo (p. ej. el primer camión de cada orden de compra).",
+    "camp_agrupador_cap": "— Ninguno —",
+    "agrupador_desat": "Campo agrupador guardado"
   },
   "admin_camps": {
     "breadcrumb_tipus": "Tipos",

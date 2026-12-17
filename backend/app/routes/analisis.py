@@ -227,6 +227,48 @@ def restablir_columnes_usuari(slug):
     return jsonify({"ok": True})
 
 
+def _ordre_llista(tp, args):
+    """Ordenacio de la llista segons sort/sort_dir, amb l'id com a desempat."""
+    sort = args.get("sort", "").strip()
+    sort_dir = args.get("sort_dir", "desc").strip().lower()
+    if not sort:
+        return [Analisi.id.desc()]
+
+    # Determine field type to sort numerically when appropriate
+    camp = _camps_by_name(tp).get(sort)
+    if camp is not None and camp.type == "number":
+        sort_expr = _num_expr(sort)
+    else:
+        sort_expr = Analisi.dades[sort].as_string()
+
+    if sort_dir == "desc":
+        return [sort_expr.desc().nullslast(), Analisi.id.desc()]
+    return [sort_expr.asc().nullsfirst(), Analisi.id.asc()]
+
+
+def _primers_agrupador(tp, analisis):
+    """Ids de les analisis que son la primera (id mes baix) del seu valor de camp_agrupador."""
+    camp = tp.camp_agrupador
+    if not camp or not analisis:
+        return set()
+    valors = set()
+    for a in analisis:
+        v = str((a.dades or {}).get(camp) or "").strip()
+        # Ignora buits i marcadors com "-" (sense cap lletra ni xifra)
+        if any(ch.isalnum() for ch in v):
+            valors.add(v)
+    if not valors:
+        return set()
+    expr = db.func.trim(Analisi.dades[camp].as_string())
+    rows = (
+        db.session.query(db.func.min(Analisi.id))
+        .filter(Analisi.tipus == tp.slug, expr.in_(valors))
+        .group_by(expr)
+        .all()
+    )
+    return {r[0] for r in rows}
+
+
 # --------------- CRUD endpoints ---------------
 
 @bp.route("/api/analisis/<slug>", methods=["GET"])
@@ -236,29 +278,13 @@ def llistar(slug):
 
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-    sort = request.args.get("sort", "").strip()
-    sort_dir = request.args.get("sort_dir", "desc").strip().lower()
 
     query = Analisi.query.filter_by(tipus=slug)
     query = _aplica_filtres(query, t, request.args)
 
     total = query.count()
 
-    if sort:
-        # Determine field type to sort numerically when appropriate
-        camp = _camps_by_name(t).get(sort)
-
-        if camp is not None and camp.type == "number":
-            sort_expr = _num_expr(sort)
-        else:
-            sort_expr = Analisi.dades[sort].as_string()
-
-        if sort_dir == "desc":
-            query = query.order_by(sort_expr.desc().nullslast())
-        else:
-            query = query.order_by(sort_expr.asc().nullsfirst())
-    else:
-        query = query.order_by(Analisi.id.desc())
+    query = query.order_by(*_ordre_llista(t, request.args))
 
     analisis = query.offset((page - 1) * per_page).limit(per_page).all()
 
@@ -272,10 +298,13 @@ def llistar(slug):
         .all()
     ) if ids else {}
 
+    primers = _primers_agrupador(t, analisis)
+
     items = []
     for a in analisis:
         d = a.to_dict()
         d["n_adjunts"] = n_adjunts.get(a.id, 0)
+        d["primer_agrupador"] = a.id in primers
         items.append(d)
 
     return jsonify({
@@ -453,13 +482,33 @@ def _resolve_user_name(value):
 @bp.route("/api/analisis/<slug>/<int:id>", methods=["GET"])
 @login_required
 def detall(slug, id):
+    tp = _get_tipus_or_404(slug)
     a = db.get_or_404(Analisi, id)
     if a.tipus != slug:
         abort(404)
     result = a.to_dict()
+    result["primer_agrupador"] = a.id in _primers_agrupador(tp, [a])
     result["created_by"] = _resolve_user_name(result.get("created_by"))
     result["updated_by"] = _resolve_user_name(result.get("updated_by"))
     return jsonify(result)
+
+
+@bp.route("/api/analisis/<slug>/<int:id>/veins", methods=["GET"])
+@login_required
+def veins(slug, id):
+    """Anterior i seguent dins la llista amb els mateixos filtres i ordenacio."""
+    tp = _get_tipus_or_404(slug)
+    query = _aplica_filtres(Analisi.query.filter_by(tipus=slug), tp, request.args)
+    ordre = _ordre_llista(tp, request.args)
+    sub = query.with_entities(
+        Analisi.id.label("id"),
+        db.func.lag(Analisi.id).over(order_by=ordre).label("anterior"),
+        db.func.lead(Analisi.id).over(order_by=ordre).label("seguent"),
+    ).subquery()
+    row = db.session.query(sub.c.anterior, sub.c.seguent).filter(sub.c.id == id).first()
+    if not row:
+        return jsonify({"anterior": None, "seguent": None})
+    return jsonify({"anterior": row.anterior, "seguent": row.seguent})
 
 
 @bp.route("/api/analisis/<slug>", methods=["POST"])
@@ -468,7 +517,7 @@ def crear(slug):
     tp = _get_tipus_or_404(slug)
 
     data = request.get_json()
-    for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by"):
+    for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by", "primer_agrupador"):
         data.pop(key, None)
 
     if tp.prefix_codi:
@@ -527,7 +576,7 @@ def editar(slug, id):
                 "current": a.to_dict(),
             }), 409
 
-    for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by"):
+    for key in ("id", "created_at", "updated_at", "tipus", "created_by", "updated_by", "primer_agrupador"):
         data.pop(key, None)
 
     tp = _get_tipus_or_404(slug)
@@ -627,6 +676,8 @@ def marcar_apte(slug, id):
     a = db.get_or_404(Analisi, id)
     if a.tipus != slug:
         abort(404)
+    if not _get_tipus_or_404(slug).mostra_apte:
+        return jsonify({"error": "Aquest tipus no fa servir APTO / NO APTO"}), 400
     payload = request.get_json(silent=True) or {}
     val = payload.get("apte")
     if val not in (None, "apte", "no_apte"):

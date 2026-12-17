@@ -18,9 +18,14 @@ function formatCell(col, value, type) {
   return value
 }
 
-export default function AnalisisList({ tipus, analisis, columnes, seccions, sortCol, sortDir, onSort, tipusConfig, canCreate = false }) {
+export default function AnalisisList({ tipus, analisis, columnes, seccions, sortCol, sortDir, onSort, tipusConfig, canCreate = false, llistaParams = null }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const mostraApte = tipusConfig?.mostra_apte !== false
+  // L'etiqueta "primer" va a la columna del camp agrupador, o a la primera si no es mostra
+  const colPrimer = columnes.includes(tipusConfig?.camp_agrupador) ? tipusConfig.camp_agrupador : columnes[0]
+  // Es passen els filtres i l'ordre al detall per poder anar a l'anterior / seguent
+  const obreDetall = (id) => navigate(`/${tipus}/${id}`, { state: llistaParams ? { llistaParams } : undefined })
 
   if (analisis.length === 0) {
     return (
@@ -63,7 +68,7 @@ export default function AnalisisList({ tipus, analisis, columnes, seccions, sort
           <tr>
             <th className="col-check" title={t('llista.col_finalitzat')}><Icon name="Check" size={14} /></th>
             <th className="col-check" title={t('llista.col_alerta')}><Icon name="AlertTriangle" size={14} /></th>
-            <th className="col-check" title={t('llista.col_apte')}><Icon name="ShieldCheck" size={14} /></th>
+            {mostraApte && <th className="col-check" title={t('llista.col_apte')}><Icon name="ShieldCheck" size={14} /></th>}
             <th className="col-check" title={t('llista.col_adjunts')}><Icon name="Paperclip" size={14} /></th>
             {columnes.map((col) => (
               <th
@@ -90,11 +95,11 @@ export default function AnalisisList({ tipus, analisis, columnes, seccions, sort
             <tr
               key={a.id}
               tabIndex={0}
-              onClick={() => navigate(`/${tipus}/${a.id}`)}
+              onClick={() => obreDetall(a.id)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
-                  navigate(`/${tipus}/${a.id}`)
+                  obreDetall(a.id)
                 }
               }}
               className={rowClasses.join(' ')}
@@ -113,6 +118,7 @@ export default function AnalisisList({ tipus, analisis, columnes, seccions, sort
               >
                 {a.alerta && <span className="row-alerta-icon"><Icon name="AlertTriangle" size={14} /></span>}
               </td>
+              {mostraApte && (
               <td
                 className="col-check"
                 title={a.apte === 'apte' ? t('detall.apte') : a.apte === 'no_apte' ? t('detall.no_apte') : t('detall.pendent_apte')}
@@ -120,6 +126,7 @@ export default function AnalisisList({ tipus, analisis, columnes, seccions, sort
                 {a.apte === 'apte' && <span className="row-apte-icon is-apte"><Icon name="Check" size={14} /></span>}
                 {a.apte === 'no_apte' && <span className="row-apte-icon is-no-apte"><Icon name="X" size={14} /></span>}
               </td>
+              )}
               <td
                 className="col-check"
                 title={a.n_adjunts > 0 ? t('llista.col_adjunts_n', { count: a.n_adjunts }) : ''}
@@ -138,6 +145,9 @@ export default function AnalisisList({ tipus, analisis, columnes, seccions, sort
                     title={titleAttr}
                   >
                     {formatCell(col, a[col], typeMap[col])}
+                    {a.primer_agrupador && col === colPrimer && (
+                      <span className="primer-badge" title={t('llista.primer_agrupador_ajuda')}>{t('llista.primer_agrupador')}</span>
+                    )}
                   </td>
                 )
               })}

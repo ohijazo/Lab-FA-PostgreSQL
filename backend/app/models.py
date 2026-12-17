@@ -66,6 +66,10 @@ class TipusAnalisi(db.Model):
     # Codi automàtic: si hi ha prefix, en crear una anàlisi s'assigna "<prefix>-0001", "<prefix>-0002"...
     prefix_codi = db.Column(db.String(10), nullable=True)
     proper_numero_codi = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    # Mostrar la valoracio APTO / NO APTO (i la pantalla Recepcio) per aquest tipus
+    mostra_apte = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    # Camp que agrupa analisis (p.ex. ordre de compra): marca el primer de cada valor
+    camp_agrupador = db.Column(db.String(100), nullable=True)
 
     seccions = db.relationship("Seccio", backref="tipus", cascade="all, delete-orphan",
                                order_by="Seccio.ordre")
@@ -86,6 +90,8 @@ class TipusAnalisi(db.Model):
             "camp_controlador": self.camp_controlador or "",
             "prefix_codi": self.prefix_codi or "",
             "proper_numero_codi": self.proper_numero_codi or 1,
+            "mostra_apte": self.mostra_apte is not False,
+            "camp_agrupador": self.camp_agrupador or "",
         }
 
     def to_config(self):
@@ -99,6 +105,8 @@ class TipusAnalisi(db.Model):
             "camp_controlador": self.camp_controlador or "",
             "prefix_codi": self.prefix_codi or "",
             "proper_numero_codi": self.proper_numero_codi or 1,
+            "mostra_apte": self.mostra_apte is not False,
+            "camp_agrupador": self.camp_agrupador or "",
             "seccions": [s.to_dict() for s in self.seccions],
         }
 

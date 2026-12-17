@@ -756,6 +756,7 @@ export default function LlistaPage() {
             onSort={handleSort}
             tipusConfig={config}
             canCreate={!isViewer}
+            llistaParams={{ q, sort: sortCol, sort_dir: sortDir, filters: allFilters, estat }}
           />
           {data.pages > 1 && (
             <nav className="pagination">

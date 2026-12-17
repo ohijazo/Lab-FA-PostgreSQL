@@ -131,7 +131,9 @@
     "marcar_finalitzat": "Marcar com a finalitzat",
     "marcar_pendent": "Marcar com a pendent",
     "col_adjunts": "Adjunts",
-    "col_adjunts_n": "{{count}} adjunt(s)"
+    "col_adjunts_n": "{{count}} adjunt(s)",
+    "primer_agrupador": "1r",
+    "primer_agrupador_ajuda": "Primera anàlisi amb aquest valor del camp agrupador"
   },
   "detall": {
     "informe_analisi": "Informe d'anàlisi",
@@ -175,7 +177,11 @@
     "marcat_no_apte": "Marcat com a NO APTE",
     "marcat_pendent_apte": "Valoració esborrada (pendent)",
     "valoracio_titol": "Valoració",
-    "email_adjuntar": "Adjuntar imatges"
+    "email_adjuntar": "Adjuntar imatges",
+    "anterior": "Anterior",
+    "seguent": "Següent",
+    "anterior_ajuda": "Anàlisi anterior de la llista (←)",
+    "seguent_ajuda": "Anàlisi següent de la llista (→)"
   },
   "form": {
     "codi_automatic": "Automàtic",
@@ -248,7 +254,9 @@
     "title_duplicar": "Crear una còpia d'aquest tipus amb totes les seccions i camps",
     "title_eliminar": "Eliminar el tipus i totes les seves seccions i camps",
     "title_plantilla": "Descarrega un Excel buit amb les capçaleres correctes per omplir i després importar les dades",
-    "title_importar": "Importa dades des d'un Excel. Utilitza la plantilla per assegurar el format correcte"
+    "title_importar": "Importa dades des d'un Excel. Utilitza la plantilla per assegurar el format correcte",
+    "mostra_apte": "Mostrar APTO / NO APTO",
+    "mostra_apte_ajuda": "Valoració d'entrada (pantalla Recepció). Desactiva-ho als tipus que no la fan servir."
   },
   "admin_seccions": {
     "breadcrumb_tipus": "Tipus",
@@ -284,7 +292,11 @@
     "rangs_stat_camps": "camps configurats",
     "configurar_rangs": "Configurar rangs",
     "editar_rangs": "Editar rangs",
-    "canviar_ctrl": "Canviar controlador"
+    "canviar_ctrl": "Canviar controlador",
+    "camp_agrupador": "Camp agrupador (primer de cada valor)",
+    "camp_agrupador_desc": "Marca amb l'etiqueta «1r» l'anàlisi més antiga de cada valor d'aquest camp (p. ex. el primer camió de cada ordre de compra).",
+    "camp_agrupador_cap": "— Cap —",
+    "agrupador_desat": "Camp agrupador desat"
   },
   "admin_camps": {
     "breadcrumb_tipus": "Tipus",
